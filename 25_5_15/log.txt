@@ -1,0 +1,7 @@
+write
+printf
+fprintf
+fwrite
+printf
+fprintf
+fwrite

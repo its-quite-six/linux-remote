@@ -1,0 +1,8 @@
+total 80
+drwxrwxr-x 2 quitesix quitesix  4096 May 15 21:15 .
+drwxrwxr-x 8 quitesix quitesix  4096 May 15 21:10 ..
+-rw-rw-r-- 1 quitesix quitesix     0 May 15 21:15 log.txt
+-rw-rw-r-- 1 quitesix quitesix   135 May 15 21:10 Makefile
+-rwxrwxr-x 1 quitesix quitesix 28328 May 15 21:15 mycode
+-rw-rw-r-- 1 quitesix quitesix  6807 May 15 21:10 myshell.cc
+-rw-rw-r-- 1 quitesix quitesix 32312 May 15 21:15 myshell.o
