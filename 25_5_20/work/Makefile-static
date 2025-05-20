@@ -1,0 +1,21 @@
+SRC=$(shell ls *.c)
+OBJ=$(SRC:.c=.o)
+LIB=libmyc.a
+
+LINK_OBJ=$(filter-out main.o,$(OBJ))
+
+$(LIB):$(LINK_OBJ)
+	ar -rc $@ $^
+%.o:%.c
+	gcc -c $<
+
+.PHONY:output
+output:
+	mkdir -p ./lib/include
+	mkdir -p ./lib/mylib
+	cp *.h ./lib/include
+	cp *.a ./lib/mylib
+
+.PHONY:clean
+clean:
+	rm -rf $(OBJ) $(LIB) log.txt lib*
