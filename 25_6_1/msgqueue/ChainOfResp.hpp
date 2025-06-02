@@ -25,7 +25,7 @@ class HandlerText
 
 public:
     virtual void Excute(const std::string &msg) = 0;
-    void Next(const std::shared_ptr<HandlerText> &next)
+    void SetNext(const std::shared_ptr<HandlerText> &next)
     {
         _next = next;
     }
@@ -87,17 +87,30 @@ public:
     HandlerTextSaveFile(const std::string &pathname, const std::string &filename)
         : _pathname(pathname), _filename(filename)
     {
+        if (std::filesystem::exists(_pathname))
+            return;
         // 递归创建目录结构
-        // std::filesystem::create_directories(_pathname);
-        std::filesystem::create_directories(_pathname);
+        try
+        {
+            std::filesystem::create_directories(_pathname);
+        }
+        catch (const std::filesystem::filesystem_error &e)
+        {
+            std::cerr << e.what() << std::endl;
+            exit(1);
+        }
     }
     virtual void Excute(const std::string &msg)
     {
         if (Stat())
         {
             std::cout << "step 2:文本保存到文件" << std::endl;
-            std::filesystem::path file = _pathname + _filename;
+            std::string file = _pathname + _filename;
             std::ofstream append_file(file, std::ios::app);
+            if (!append_file.is_open())
+            {
+                EXIT_ERROR("open file");
+            }
             // 写入文件，追加写入
             append_file << msg;
             append_file.close();
@@ -129,8 +142,12 @@ class HandlerTextBackupFile : public HandlerText
 private:
     bool LineOverFlow()
     {
-        std::filesystem::path file = _pathname + _filename;
+        std::string file = _pathname + _filename;
         std::ifstream read_file(file);
+        if (!read_file.is_open())
+        {
+            EXIT_ERROR("open file");
+        }
         std::string line;
         int lineCount = 0;
         while (std::getline(read_file, line))
@@ -148,11 +165,11 @@ private:
     // 备份
     void Backup()
     {
-        std::filesystem::path file = _pathname + _filename;
+        std::string file = _pathname + _filename;
         // 新文件名
         std::string backup_filename = _filename + "." + std::to_string((int)time(nullptr));
-        std::filesystem::path backup_file = _pathname + backup_filename;
         _backup_filename = backup_filename;
+        std::string backup_file = _pathname + backup_filename;
         // 重命名
         std::filesystem::rename(file, backup_file);
     }
@@ -168,16 +185,23 @@ private:
             std::filesystem::current_path(_pathname);
             // 子进程程序替换执行tar命令，打包文件
             execlp("tar", "tar", "-czf", pack_filename.c_str(), _backup_filename.c_str(), nullptr);
-            exit(0);
+            exit(1);
         }
-        int ret = waitpid(pid, NULL, 0);
-        if (ret == -1)
+        int status;
+        int ret = waitpid(pid, &status, 0);
+        if (ret < 0)
         {
             EXIT_ERROR("waitpid");
         }
-        // 删除源文件
-        std::filesystem::path file = _pathname + _backup_filename;
-        std::filesystem::remove(file);
+        else
+        {
+            // 子进程正常退出，且退出码为0，删除源文件
+            if (WIFEXITED(status) && WEXITSTATUS(status) == 0)
+            {
+                std::filesystem::path file = _pathname + _backup_filename;
+                std::filesystem::remove(file);
+            }
+        }
     }
 
 public:
@@ -238,8 +262,8 @@ public:
         _format = std::make_shared<HandlerTextFormat>(PATH_DEFAULT, FILE_DEFAULT);
         _save = std::make_shared<HandlerTextSaveFile>(PATH_DEFAULT, FILE_DEFAULT);
         _backup = std::make_shared<HandlerTextBackupFile>(PATH_DEFAULT, FILE_DEFAULT);
-        _format->Next(_save);
-        _save->Next(_backup);
+        _format->SetNext(_save);
+        _save->SetNext(_backup);
         StatSet(e1, e2, e3);
     }
     void Run(const std::string &msg)
