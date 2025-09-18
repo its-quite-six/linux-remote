@@ -5,6 +5,17 @@
 
 class Command
 {
+private:
+    bool safe(const std::string &cmd)
+    {
+        for (auto &e : _white_list)
+        {
+            if (e == cmd)
+                return true;
+        }
+        return false;
+    }
+
 public:
     Command()
     {
@@ -15,6 +26,8 @@ public:
     }
     std::string Excute(const std::string &cmd)
     {
+        if (!safe(cmd))
+            return "非法操作";
         FILE *fp = popen(cmd.c_str(), "r");
         if (nullptr == fp)
         {
