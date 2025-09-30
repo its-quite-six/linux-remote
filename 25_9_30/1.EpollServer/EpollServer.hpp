@@ -75,7 +75,7 @@ public:
         for (int pos = 0; pos < n; pos++)
         {
             // 1.取出读就绪的fd，epoll_wait拿到的都是就绪的
-            if (evts[pos].events == EPOLLIN)
+            if (evts[pos].events & EPOLLIN)
             {
                 // listenfd读就绪
                 if (evts[pos].data.fd == _listensock->Fd())
